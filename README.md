@@ -5,8 +5,12 @@ Front-end Flutter do SEMOB-SCS (dashboards de transporte municipal).
 
 ```bash
 flutter pub get
-flutter run -d chrome
+flutter run -d chrome --web-port 8080
 ```
+
+Em desenvolvimento, o front usa a API em `http://localhost:8000/api/v1`.
+Para outro endereço, use `--dart-define=SEMOB_API_URL=<url-da-api>/api/v1`.
+O login deve passar o `access_token` para `ApiSemob.instance.definirToken(token)`.
 
 ## Estrutura da lib
 
