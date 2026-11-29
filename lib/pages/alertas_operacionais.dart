@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import '../models/alerta.dart';
 import '../services/alertas_service.dart';
-import '../services/dados_service.dart';
+import '../models/periodo_api.dart';
+import '../services/api_semob.dart';
+import '../services/dados_paineis_api.dart';
 import '../services/formatadores.dart';
 import '../widgets/app_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/dados_api.dart';
 import '../widgets/tabela.dart';
 
 Color corGravidade(Gravidade g) => switch (g) {
@@ -23,27 +26,23 @@ class AlertasOperacionaisPage extends StatefulWidget {
   const AlertasOperacionaisPage({super.key});
 
   @override
-  State<AlertasOperacionaisPage> createState() => _AlertasOperacionaisPageState();
+  State<AlertasOperacionaisPage> createState() =>
+      _AlertasOperacionaisPageState();
 }
 
 class _AlertasOperacionaisPageState extends State<AlertasOperacionaisPage> {
   static const _todosPeriodos = 'Todos os períodos';
 
-  final List<Alerta> _todos = AlertasService.listar();
+  final Future<List<Alerta>> _dados = DadosPaineisApi.alertas();
   String _periodo = _todosPeriodos;
   Gravidade? _filtro; // null = todas as gravidades
   int _visiveis = 10;
 
-  List<Alerta> get _doPeriodo {
-    if (_periodo == _todosPeriodos) return _todos;
-    final mes = DadosService.porRotulo(_periodo).mes;
-    return _todos.where((a) => a.data.month == mes).toList();
-  }
-
   int _conta(List<Alerta> lista, Gravidade g) =>
       lista.where((a) => a.gravidade == g).length;
 
-  void _mudarFiltro({String? periodo, Gravidade? gravidade, bool limparGravidade = false}) {
+  void _mudarFiltro(
+      {String? periodo, Gravidade? gravidade, bool limparGravidade = false}) {
     setState(() {
       if (periodo != null) _periodo = periodo;
       if (gravidade != null || limparGravidade) _filtro = gravidade;
@@ -52,15 +51,48 @@ class _AlertasOperacionaisPageState extends State<AlertasOperacionaisPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final periodo = _doPeriodo;
-    final filtrados =
-        _filtro == null ? periodo : periodo.where((a) => a.gravidade == _filtro).toList();
+  Widget build(BuildContext context) => FutureBuilder<List<Alerta>>(
+        future: _dados,
+        builder: (context, resultado) {
+          if (resultado.hasData) {
+            return _conteudo(context, resultado.requireData);
+          }
+          return PageScaffold(
+            title: 'Alertas Operacionais',
+            subtitle: 'Monitoramento de falhas e ocorrências da operação',
+            children: [
+              if (resultado.hasError)
+                EstadoDados(
+                  mensagem: mensagemApi(resultado.error),
+                )
+              else
+                const EstadoDados(
+                    mensagem: 'Carregando alertas…', carregando: true),
+            ],
+          );
+        },
+      );
+
+  Widget _conteudo(BuildContext context, List<Alerta> todos) {
+    final periodos = {
+      for (final alerta in todos)
+        PeriodoApi.mes(alerta.data.year, alerta.data.month).rotulo,
+    };
+    final periodo = _periodo == _todosPeriodos
+        ? todos
+        : todos
+            .where((alerta) =>
+                PeriodoApi.mes(alerta.data.year, alerta.data.month).rotulo ==
+                _periodo)
+            .toList();
+    final filtrados = _filtro == null
+        ? periodo
+        : periodo.where((a) => a.gravidade == _filtro).toList();
     final mostrados = filtrados.take(_visiveis).toList();
 
     return PageScaffold(
       title: 'Alertas Operacionais',
-      subtitle: 'Monitoramento de falhas e ocorrências da operação · Jul a Set/2026',
+      subtitle: 'Monitoramento de falhas e ocorrências da operação',
       children: [
         KpiGrid(children: [
           KpiCard(
@@ -89,12 +121,13 @@ class _AlertasOperacionaisPageState extends State<AlertasOperacionaisPage> {
               color: AppColors.blue,
               value: '${periodo.length}',
               label: 'Total de ocorrências',
-              hint: _periodo == _todosPeriodos ? 'Julho a setembro' : _periodo),
+              hint: _periodo),
         ]),
         SplitRow(
           main: SectionCard(
             title: 'Lista de ocorrências',
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Wrap(
                 spacing: 12,
                 runSpacing: 12,
@@ -110,7 +143,7 @@ class _AlertasOperacionaisPageState extends State<AlertasOperacionaisPage> {
                           border: OutlineInputBorder(),
                           isDense: true),
                       items: [
-                        for (final o in [_todosPeriodos, ...DadosService.rotulos])
+                        for (final o in [_todosPeriodos, ...periodos])
                           DropdownMenuItem(value: o, child: Text(o)),
                       ],
                       onChanged: (v) {
@@ -148,9 +181,12 @@ class _AlertasOperacionaisPageState extends State<AlertasOperacionaisPage> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(a.tipo, style: const TextStyle(fontWeight: FontWeight.w600)),
+                          Text(a.tipo,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w600)),
                           Text(a.descricao,
-                              style: TextStyle(fontSize: 11, color: context.cores.muted)),
+                              style: TextStyle(
+                                  fontSize: 11, color: context.cores.muted)),
                         ],
                       ),
                       Pilula(a.gravidade.rotulo, corGravidade(a.gravidade)),
@@ -174,7 +210,8 @@ class _AlertasOperacionaisPageState extends State<AlertasOperacionaisPage> {
             title: 'Histórico de alertas',
             child: Column(children: [
               if (periodo.isEmpty)
-                Text('Sem alertas no período.', style: TextStyle(color: context.cores.muted)),
+                Text('Sem alertas no período.',
+                    style: TextStyle(color: context.cores.muted)),
               for (final a in periodo.take(8))
                 Container(
                   width: double.infinity,
@@ -185,16 +222,20 @@ class _AlertasOperacionaisPageState extends State<AlertasOperacionaisPage> {
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: context.cores.border),
                   ),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${a.id} · ${a.tipo}',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 2),
-                    Text(
-                        '${fmtDiaMes(a.data)} · ${a.linha == AlertasService.todas ? 'Todas as linhas' : 'Linha ${a.linha}'}',
-                        style: TextStyle(fontSize: 11, color: context.cores.muted)),
-                    const SizedBox(height: 6),
-                    Pilula(a.gravidade.rotulo, corGravidade(a.gravidade)),
-                  ]),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${a.id} · ${a.tipo}',
+                            style: const TextStyle(
+                                fontSize: 12, fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 2),
+                        Text(
+                            '${fmtDiaMes(a.data)} · ${a.linha == AlertasService.todas ? 'Todas as linhas' : 'Linha ${a.linha}'}',
+                            style: TextStyle(
+                                fontSize: 11, color: context.cores.muted)),
+                        const SizedBox(height: 6),
+                        Pilula(a.gravidade.rotulo, corGravidade(a.gravidade)),
+                      ]),
                 ),
             ]),
           ),

@@ -1,3 +1,4 @@
+import '../models/alerta.dart';
 import '../models/dados_mes.dart';
 import '../models/faixa_fcv.dart';
 import '../models/linha_resumo.dart';
@@ -103,6 +104,22 @@ class DadosPaineisApi {
           ),
       ],
     );
+  }
+
+  static Future<List<Alerta>> alertas() async {
+    final alertas = <Alerta>[];
+    for (var pagina = 1;; pagina++) {
+      final resposta = await _api.get('/alerts', parametros: {
+        'page': '$pagina',
+        'page_size': '100',
+      });
+      final itens = resposta.lista('items');
+      alertas.addAll(itens.map(Alerta.daApi));
+      if (itens.length < 100 ||
+          alertas.length >= resposta.objeto('meta').inteiro('total')) {
+        return alertas;
+      }
+    }
   }
 
   static DadosMes _mes(
