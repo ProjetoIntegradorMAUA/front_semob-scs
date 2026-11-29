@@ -3,8 +3,15 @@ import '../models/faixa_fcv.dart';
 import '../models/linha_resumo.dart';
 import '../models/periodo_api.dart';
 import 'api_semob.dart';
+import 'formatadores.dart';
 
 typedef DadosDashboard = ({DadosMes mes, int criticos, int atencao});
+typedef DadosFinanceiros = ({
+  DadosMes mes,
+  List<({String rotulo, double totalVendas})> meses,
+  List<double> passageirosPorSemana,
+});
+
 class DadosPaineisApi {
   static final _api = ApiSemob.instance;
 
@@ -61,6 +68,40 @@ class DadosPaineisApi {
       periodo,
       passageiros: dados.lista('daily'),
       oferta: dados.lista('hourly_supply'),
+    );
+  }
+
+  static Future<DadosFinanceiros> financeiro(
+    PeriodoApi periodo,
+    List<PeriodoApi> periodos,
+  ) async {
+    final historico = PeriodoApi(periodos.last.inicio, periodos.first.fim);
+    final respostas = await Future.wait([
+      _api.get('/analytics/financials', parametros: periodo.parametros),
+      if (periodos.length > 1)
+        _api.get('/analytics/financials', parametros: historico.parametros),
+    ]);
+    final dados = respostas.first;
+    final diarios = dados.lista('daily');
+    final quantidadeSemanas =
+        semanasDoMes([for (final dia in diarios) dia.data('date').day]);
+    final semanas = {
+      for (final semana in dados.lista('weekly')) semana.inteiro('week'): semana
+    };
+    return (
+      mes: _mes(periodo, financeiro: diarios),
+      passageirosPorSemana: [
+        for (var semana = 1; semana <= quantidadeSemanas; semana++)
+          semanas[semana]?.decimal('passengers') ?? 0,
+      ],
+      meses: [
+        for (final mes in respostas.last.lista('monthly'))
+          (
+            rotulo: PeriodoApi.mes(mes.inteiro('year'), mes.inteiro('month'))
+                .rotulo,
+            totalVendas: mes.decimal('sales'),
+          ),
+      ],
     );
   }
 
