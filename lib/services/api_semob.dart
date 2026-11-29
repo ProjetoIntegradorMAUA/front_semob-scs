@@ -85,6 +85,15 @@ class ApiSemob {
     return _objeto(resposta);
   }
 
+  Future<Uint8List> baixarRelatorio(String id) async {
+    final resposta = await _enviar(
+      'GET',
+      '/reports/${Uri.encodeComponent(id)}/download',
+      autenticado: true,
+    );
+    return resposta.bodyBytes;
+  }
+
   Future<List<PeriodoApi>> periodos(List<String> series) async {
     final cobertura = await get('/dashboard/data-coverage');
     final meses = <DateTime>{};

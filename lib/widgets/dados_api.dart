@@ -126,3 +126,18 @@ class _PaginaPorMesState<T> extends State<PaginaPorMes<T>> {
         },
       );
 }
+
+class ConteudoAutenticado extends StatelessWidget {
+  final Widget child;
+
+  const ConteudoAutenticado({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<SessaoSemob?>(
+        valueListenable: ApiSemob.instance.sessao,
+        builder: (context, sessao, _) => sessao == null
+            ? const EstadoDados(
+                mensagem: 'Entre com sua conta para acessar esta função.')
+            : KeyedSubtree(key: ObjectKey(sessao), child: child),
+      );
+}

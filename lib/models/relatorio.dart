@@ -2,9 +2,10 @@ import 'dart:typed_data';
 
 /// Tipo de relatório que pode ser gerado.
 class TipoRelatorio {
+  final String codigo;
   final String nome;
   final String descricao;
-  const TipoRelatorio(this.nome, this.descricao);
+  const TipoRelatorio(this.codigo, this.nome, this.descricao);
 }
 
 /// Relatório já gerado (lista "Relatórios recentes").
