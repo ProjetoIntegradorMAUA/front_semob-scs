@@ -6,6 +6,39 @@ import 'package:http/testing.dart';
 import 'package:navbar/services/api_semob.dart';
 
 void main() {
+  test('recuperação solicita e confirma código sem autenticação', () async {
+    final rotas = <String>[];
+    final api = ApiSemob(
+      url: 'http://localhost:8000/api/v1',
+      client: MockClient((request) async {
+        rotas.add(request.url.path);
+        expect(request.headers.containsKey('Authorization'), isFalse);
+        final dados = jsonDecode(request.body) as Map<String, dynamic>;
+        expect(dados['email'], 'gestor@semob.com.br');
+        if (request.url.path.endsWith('/confirm')) {
+          expect(dados['codigo'], '123456');
+          expect(dados['nova_senha'], 'nova-senha-123');
+          return http.Response('', 204);
+        }
+        return http.Response(
+          jsonEncode({'message': 'Se a conta existir, enviaremos um código.'}),
+          202,
+        );
+      }),
+    );
+    await api.solicitarRecuperacao(' gestor@semob.com.br ');
+    await api.confirmarRecuperacao(
+      'gestor@semob.com.br',
+      '123456',
+      'nova-senha-123',
+      'nova-senha-123',
+    );
+    expect(rotas, [
+      '/api/v1/auth/password-recovery/request',
+      '/api/v1/auth/password-recovery/confirm',
+    ]);
+  });
+
   test('login, perfil e sessão expirada seguem o contrato da API', () async {
     var consultas = 0;
     final api = ApiSemob(
