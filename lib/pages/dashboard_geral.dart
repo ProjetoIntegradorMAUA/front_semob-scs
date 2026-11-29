@@ -1,70 +1,83 @@
 import 'package:flutter/material.dart';
-import '../models/alerta.dart';
 import '../models/dados_mes.dart';
-import '../services/alertas_service.dart';
-import '../services/dados_service.dart';
+import '../services/dados_paineis_api.dart';
 import '../services/formatadores.dart';
 import '../widgets/app_theme.dart';
 import '../widgets/charts.dart';
 import '../widgets/common.dart';
+import '../widgets/dados_api.dart';
 import '../widgets/tabela.dart';
 
 class DashboardGeralPage extends StatelessWidget {
   const DashboardGeralPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final d = DadosService.agosto;
+  Widget build(BuildContext context) => PaginaPorMes<DadosDashboard>(
+        titulo: 'Dashboard de Operação',
+        subtitulo: (mes) =>
+            mes.isEmpty ? 'São Caetano do Sul' : '$mes · São Caetano do Sul',
+        series: const ['operations', 'passengers', 'financials'],
+        consultar: (periodo, _) => DadosPaineisApi.dashboard(periodo),
+        conteudo: _conteudo,
+      );
+
+  List<Widget> _conteudo(DadosDashboard dados) {
+    final d = dados.mes;
+    if (d.diasOper.isEmpty) {
+      return const [EstadoDados(mensagem: 'Nenhum dado para o período.')];
+    }
     final total = d.passageirosTotal;
 
-    return PageScaffold(
-      title: 'Dashboard de Operação',
-      subtitle: '${d.rotulo} · São Caetano do Sul',
-      children: [
-        KpiGrid(children: [
-          KpiCard(
-              icon: Icons.groups_outlined,
-              color: AppColors.teal,
-              value: fmtInt(total),
-              label: 'Passageiros no mês'),
-          KpiCard(
-              icon: Icons.alt_route,
-              color: AppColors.blue,
-              value: fmtInt(d.viagensRealizadas),
-              label: 'Viagens realizadas'),
-          KpiCard(
-              icon: Icons.route_outlined,
-              color: AppColors.orange,
-              value: '${fmtInt(d.kmTotal)} km',
-              label: 'Quilometragem total'),
-          KpiCard(
-              icon: Icons.check_circle_outline,
-              color: AppColors.green,
-              value: fmtPct(d.fcv),
-              label: 'Cumprimento de viagens'),
-        ]),
-        SplitRow(
-          main: LineChartCard(
-            title: 'Evolução de passageiros por dia',
-            labels: [for (final dia in d.diasPass) doisDigitos(dia)],
-            series: [
-              LineSeries([for (final p in d.passageirosPorDia) p.toDouble()], AppColors.blue),
-            ],
-          ),
-          side: DonutChartCard(
-            title: 'Distribuição de passageiros',
-            centerValue: '${fmtDec(total / 1000000)} mi',
-            centerLabel: 'total',
-            slices: [
-              DonutSlice('Não pagantes', d.passageirosNaoPagantes.toDouble(), AppColors.blue),
-              DonutSlice('Catraca', d.passageirosCatraca.toDouble(), AppColors.teal),
-              DonutSlice('Antecipados', d.passageirosAntecipados.toDouble(), AppColors.orange),
-            ],
-          ),
+    return [
+      KpiGrid(children: [
+        KpiCard(
+            icon: Icons.groups_outlined,
+            color: AppColors.teal,
+            value: fmtInt(total),
+            label: 'Passageiros no mês'),
+        KpiCard(
+            icon: Icons.alt_route,
+            color: AppColors.blue,
+            value: fmtInt(d.viagensRealizadas),
+            label: 'Viagens realizadas'),
+        KpiCard(
+            icon: Icons.route_outlined,
+            color: AppColors.orange,
+            value: '${fmtInt(d.kmTotal)} km',
+            label: 'Quilometragem total'),
+        KpiCard(
+            icon: Icons.check_circle_outline,
+            color: AppColors.green,
+            value: fmtPct(d.fcv),
+            label: 'Cumprimento de viagens'),
+      ]),
+      SplitRow(
+        main: LineChartCard(
+          title: 'Evolução de passageiros por dia',
+          labels: [for (final dia in d.diasPass) doisDigitos(dia)],
+          series: [
+            LineSeries([for (final p in d.passageirosPorDia) p.toDouble()],
+                AppColors.blue),
+          ],
         ),
-        SplitRow(main: _TopLinhas(d), side: _Alertas(d)),
-      ],
-    );
+        side: DonutChartCard(
+          title: 'Distribuição de passageiros',
+          centerValue: '${fmtDec(total / 1000000)} mi',
+          centerLabel: 'total',
+          slices: [
+            DonutSlice('Não pagantes', d.passageirosNaoPagantes.toDouble(),
+                AppColors.blue),
+            DonutSlice(
+                'Catraca', d.passageirosCatraca.toDouble(), AppColors.teal),
+            DonutSlice('Antecipados', d.passageirosAntecipados.toDouble(),
+                AppColors.orange),
+          ],
+        ),
+      ),
+      SplitRow(
+          main: _TopLinhas(d),
+          side: _Alertas(d, dados.criticos, dados.atencao)),
+    ];
   }
 }
 
@@ -91,7 +104,9 @@ class _TopLinhas extends StatelessWidget {
               celulaLinha(context, l.linha),
               Text(fmtInt(l.viagens)),
               Text(fmtInt(l.km)),
-              Text(fmtPct(l.viagens / totalViagens * 100)),
+              Text(totalViagens == 0
+                  ? '—'
+                  : fmtPct(l.viagens / totalViagens * 100)),
             ],
         ],
       ),
@@ -101,7 +116,9 @@ class _TopLinhas extends StatelessWidget {
 
 class _Alertas extends StatelessWidget {
   final DadosMes d;
-  const _Alertas(this.d);
+  final int criticos;
+  final int atencao;
+  const _Alertas(this.d, this.criticos, this.atencao);
 
   Widget _linha(IconData icone, Color cor, String texto) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -114,10 +131,6 @@ class _Alertas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final doMes = AlertasService.listar().where((a) => a.data.month == d.mes);
-    final criticos = doMes.where((a) => a.gravidade == Gravidade.critico).length;
-    final atencao = doMes.where((a) => a.gravidade == Gravidade.atencao).length;
-
     return SectionCard(
       title: 'Alertas',
       child: Column(children: [
