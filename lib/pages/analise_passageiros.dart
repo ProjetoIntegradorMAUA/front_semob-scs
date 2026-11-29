@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import '../models/dados_mes.dart';
-import '../services/dados_service.dart';
+import '../services/dados_paineis_api.dart';
 import '../services/formatadores.dart';
 import '../widgets/app_theme.dart';
 import '../widgets/charts.dart';
 import '../widgets/common.dart';
+import '../widgets/dados_api.dart';
 import '../widgets/tabela.dart';
 
 class AnalisePassageirosPage extends StatelessWidget {
@@ -13,12 +14,25 @@ class AnalisePassageirosPage extends StatelessWidget {
   static Widget _variacao(double p) => Text(
         fmtVar(p),
         style: TextStyle(
-            color: p >= 0 ? AppColors.green : AppColors.red, fontWeight: FontWeight.w600),
+            color: p >= 0 ? AppColors.green : AppColors.red,
+            fontWeight: FontWeight.w600),
       );
 
   @override
-  Widget build(BuildContext context) {
-    final d = DadosService.agosto;
+  Widget build(BuildContext context) => PaginaPorMes<DadosMes>(
+        titulo: 'Análise de Passageiros',
+        subtitulo: (mes) => mes.isEmpty
+            ? 'Perfil de uso do sistema'
+            : '$mes · Perfil de uso do sistema',
+        series: const ['passengers'],
+        consultar: (periodo, _) => DadosPaineisApi.passageiros(periodo),
+        conteudo: _conteudo,
+      );
+
+  List<Widget> _conteudo(DadosMes d) {
+    if (d.diasPass.isEmpty) {
+      return const [EstadoDados(mensagem: 'Nenhum dado para o período.')];
+    }
     final total = d.passageirosTotal;
 
     final semanas = semanasDoMes(d.diasPass);
@@ -29,69 +43,76 @@ class AnalisePassageirosPage extends StatelessWidget {
     ];
     final rotulosSemana = [for (var i = 0; i < semanas; i++) 'Sem ${i + 1}'];
 
-    return PageScaffold(
-      title: 'Análise de Passageiros',
-      subtitle: '${d.rotulo} · Perfil de uso do sistema',
-      children: [
-        KpiGrid(children: [
-          KpiCard(
-              icon: Icons.groups_outlined,
-              color: AppColors.blue,
-              value: fmtInt(total),
-              label: 'Total de passageiros'),
-          KpiCard(
-              icon: Icons.payments_outlined,
-              color: AppColors.teal,
-              value: fmtInt(d.passageirosPagantes),
-              label: 'Pagantes (catraca + antecipados)'),
-          KpiCard(
-              icon: Icons.card_giftcard_outlined,
-              color: AppColors.orange,
-              value: fmtInt(d.passageirosNaoPagantes),
-              label: 'Não pagantes'),
-          KpiCard(
-              icon: Icons.insights_outlined,
-              color: AppColors.blue,
-              value: fmtInt(d.mediaDiariaPassageiros),
-              label: 'Média diária'),
-        ]),
-        SplitRow(
-          sideFirst: true,
-          side: DonutChartCard(
-            title: 'Composição dos passageiros',
-            centerValue: '${(d.passageirosPagantes / total * 100).round()}%',
-            centerLabel: 'pagantes',
-            slices: [
-              DonutSlice('Pagantes', d.passageirosPagantes.toDouble(), AppColors.blue),
-              DonutSlice('Não pagantes', d.passageirosNaoPagantes.toDouble(), AppColors.orange),
-            ],
-          ),
-          main: BarChartCard(
-            title: 'Evolução semanal',
-            labels: rotulosSemana,
-            values: totais,
-          ),
+    return [
+      KpiGrid(children: [
+        KpiCard(
+            icon: Icons.groups_outlined,
+            color: AppColors.blue,
+            value: fmtInt(total),
+            label: 'Total de passageiros'),
+        KpiCard(
+            icon: Icons.payments_outlined,
+            color: AppColors.teal,
+            value: fmtInt(d.passageirosPagantes),
+            label: 'Pagantes (catraca + antecipados)'),
+        KpiCard(
+            icon: Icons.card_giftcard_outlined,
+            color: AppColors.orange,
+            value: fmtInt(d.passageirosNaoPagantes),
+            label: 'Não pagantes'),
+        KpiCard(
+            icon: Icons.insights_outlined,
+            color: AppColors.blue,
+            value: fmtInt(d.mediaDiariaPassageiros),
+            label: 'Média diária'),
+      ]),
+      SplitRow(
+        sideFirst: true,
+        side: DonutChartCard(
+          title: 'Composição dos passageiros',
+          centerValue: total == 0
+              ? '—'
+              : '${(d.passageirosPagantes / total * 100).round()}%',
+          centerLabel: 'pagantes',
+          slices: [
+            DonutSlice(
+                'Pagantes', d.passageirosPagantes.toDouble(), AppColors.blue),
+            DonutSlice('Não pagantes', d.passageirosNaoPagantes.toDouble(),
+                AppColors.orange),
+          ],
         ),
-        SplitRow(
-          main: LineChartCard(
-            title: 'Passageiros por dia',
-            labels: [for (final dia in d.diasPass) doisDigitos(dia)],
-            series: [
-              LineSeries([for (final p in d.passageirosPorDia) p.toDouble()], AppColors.blue),
-            ],
-          ),
-          side: _ResumoSemanal(
-              semanas: semanas, totais: totais, medias: medias, dias: dias, variacao: _variacao),
+        main: BarChartCard(
+          title: 'Evolução semanal',
+          labels: rotulosSemana,
+          values: totais,
         ),
+      ),
+      SplitRow(
+        main: LineChartCard(
+          title: 'Passageiros por dia',
+          labels: [for (final dia in d.diasPass) doisDigitos(dia)],
+          series: [
+            LineSeries([for (final p in d.passageirosPorDia) p.toDouble()],
+                AppColors.blue),
+          ],
+        ),
+        side: _ResumoSemanal(
+            semanas: semanas,
+            totais: totais,
+            medias: medias,
+            dias: dias,
+            variacao: _variacao),
+      ),
+      if (d.viagensPorHora.isNotEmpty)
         LineChartCard(
           title: 'Viagens realizadas por faixa de horário (oferta)',
           labels: DadosMes.horasLabels,
           series: [
-            LineSeries([for (final v in d.viagensPorHora) v.toDouble()], AppColors.teal),
+            LineSeries([for (final v in d.viagensPorHora) v.toDouble()],
+                AppColors.teal),
           ],
         ),
-      ],
-    );
+    ];
   }
 }
 

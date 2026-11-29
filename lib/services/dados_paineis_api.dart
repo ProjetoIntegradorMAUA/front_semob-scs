@@ -54,6 +54,16 @@ class DadosPaineisApi {
     );
   }
 
+  static Future<DadosMes> passageiros(PeriodoApi periodo) async {
+    final dados =
+        await _api.get('/analytics/passengers', parametros: periodo.parametros);
+    return _mes(
+      periodo,
+      passageiros: dados.lista('daily'),
+      oferta: dados.lista('hourly_supply'),
+    );
+  }
+
   static DadosMes _mes(
     PeriodoApi periodo, {
     List<JsonApi> operacao = const [],
