@@ -85,6 +85,25 @@ class ApiSemob {
     return _objeto(resposta);
   }
 
+  Future<void> alterarSenha(
+    String atual,
+    String nova,
+    String confirmacao,
+  ) async {
+    final sessao = _sessao.value;
+    await _enviar(
+      'PUT',
+      '/auth/me/password',
+      dados: {
+        'senha_atual': atual,
+        'nova_senha': nova,
+        'confirmacao_senha': confirmacao,
+      },
+      autenticado: true,
+    );
+    if (_sessao.value == sessao) definirToken(null);
+  }
+
   Future<Uint8List> baixarRelatorio(String id) async {
     final resposta = await _enviar(
       'GET',
