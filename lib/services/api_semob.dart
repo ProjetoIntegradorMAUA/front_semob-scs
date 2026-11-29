@@ -52,6 +52,20 @@ class ApiSemob {
 
   ValueListenable<SessaoSemob?> get sessao => _sessao;
 
+  Future<void> entrar(String email, String senha) async {
+    final resposta = await _enviar(
+      'POST',
+      '/auth/login',
+      dados: {'email': email.trim(), 'senha': senha},
+      autenticado: false,
+    );
+    final token = _objeto(resposta).texto('access_token');
+    if (token.trim().isEmpty) {
+      throw const ErroApi('A API não retornou uma sessão válida.');
+    }
+    definirToken(token);
+  }
+
   /// Chame com o access_token retornado pela API ao entrar e com null ao sair.
   void definirToken(String? token) {
     final valor = token?.trim();

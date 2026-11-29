@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'pages/alertas_operacionais.dart';
 import 'pages/analise_passageiros.dart';
 import 'pages/configuracoes.dart';
@@ -7,6 +8,7 @@ import 'pages/indicadores_financeiros.dart';
 import 'pages/login.dart';
 import 'pages/operacao_frota.dart';
 import 'pages/relatorios_gerenciais.dart';
+import 'services/api_semob.dart';
 import 'services/tema_service.dart';
 import 'widgets/app_theme.dart';
 import 'widgets/navbar.dart';
@@ -44,13 +46,12 @@ class Entrada extends StatefulWidget {
 }
 
 class _EntradaState extends State<Entrada> {
-  bool _logado = false;
-
   @override
-  Widget build(BuildContext context) {
-    if (_logado) return const HomeShell();
-    return LoginPage(onLogin: () => setState(() => _logado = true));
-  }
+  Widget build(BuildContext context) => ValueListenableBuilder<SessaoSemob?>(
+    valueListenable: ApiSemob.instance.sessao,
+    builder: (context, sessao, _) =>
+        sessao == null ? const LoginPage() : const HomeShell(),
+  );
 }
 
 /// Junta a SideNavbar com a página escolhida.
@@ -97,6 +98,7 @@ class _HomeShellState extends State<HomeShell> {
             SideNavbar(
               indiceInicial: _pagina,
               onSelecionar: (i) => setState(() => _pagina = i),
+              onSair: () => ApiSemob.instance.definirToken(null),
             ),
             Expanded(child: _conteudo()),
           ],
@@ -114,6 +116,7 @@ class _HomeShellState extends State<HomeShell> {
       drawer: Drawer(
         child: SideNavbar(
           indiceInicial: _pagina,
+          onSair: () => ApiSemob.instance.definirToken(null),
           onSelecionar: (i) {
             Navigator.pop(context);
             setState(() => _pagina = i);

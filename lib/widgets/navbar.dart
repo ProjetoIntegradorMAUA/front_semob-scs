@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 
 class SideNavbar extends StatefulWidget {
-  final ValueChanged<int>? onSelecionar; // avisa a tela qual página foi clicada
+  final ValueChanged<int>? onSelecionar;
+  final VoidCallback? onSair;
   final int indiceInicial;
-  const SideNavbar({super.key, this.onSelecionar, this.indiceInicial = 0});
+  const SideNavbar({
+    super.key,
+    this.onSelecionar,
+    this.onSair,
+    this.indiceInicial = 0,
+  });
 
   @override
   State<SideNavbar> createState() => _SideNavbarState();
@@ -16,16 +22,13 @@ class _SideNavbarState extends State<SideNavbar> {
   Widget build(BuildContext context) {
     return Container(
       width: 260,
-      height: double.infinity, // o container vai esticar e ocupar 100% da altura da tela
-      decoration: const BoxDecoration( 
+      height: double.infinity,
+      decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFF004B93),
-            Color(0xFF002244),
-          ],
-        )
+          colors: [Color(0xFF004B93), Color(0xFF002244)],
+        ),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
       child: Column(
@@ -39,15 +42,12 @@ class _SideNavbarState extends State<SideNavbar> {
               fontWeight: FontWeight.bold,
             ),
           ),
-          const SizedBox(height: 4), // caixa invisível para empurrar o próximo elemento para baixo
+          const SizedBox(height: 4),
           const Text(
             'Dashboard de Transporte',
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 13,
-            ),
+            style: TextStyle(color: Colors.white70, fontSize: 13),
           ),
-          const SizedBox(height: 40), // Espaço antes dos itens
+          const SizedBox(height: 40),
 
           _paginas('Dashboard', numeroDaPagina: 0),
           _paginas('Operação da Frota', numeroDaPagina: 1),
@@ -56,6 +56,12 @@ class _SideNavbarState extends State<SideNavbar> {
           _paginas('Alertas', numeroDaPagina: 4),
           _paginas('Relatórios', numeroDaPagina: 5),
           _paginas('Configurações', numeroDaPagina: 6),
+          const Spacer(),
+          TextButton.icon(
+            onPressed: widget.onSair,
+            icon: const Icon(Icons.logout, color: Colors.white),
+            label: const Text('Sair', style: TextStyle(color: Colors.white)),
+          ),
         ],
       ),
     );
@@ -71,8 +77,8 @@ class _SideNavbarState extends State<SideNavbar> {
         color: ativo ? const Color(0xFF0073D6) : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
       ),
-      
-      child: InkWell( // tranforma em botao
+
+      child: InkWell(
         onTap: () {
           setState(() {
             _indiceAtivo = numeroDaPagina;
@@ -85,7 +91,9 @@ class _SideNavbarState extends State<SideNavbar> {
           child: Text(
             title,
             style: TextStyle(
-              color: ativo ? Colors.white : Colors.white.withValues(alpha: 0.75),
+              color: ativo
+                  ? Colors.white
+                  : Colors.white.withValues(alpha: 0.75),
               fontSize: 15,
               fontWeight: ativo ? FontWeight.bold : FontWeight.normal,
             ),

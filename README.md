@@ -10,29 +10,32 @@ flutter run -d chrome --web-port 8080
 
 Em desenvolvimento, o front usa a API em `http://localhost:8000/api/v1`.
 Para outro endereço, use `--dart-define=SEMOB_API_URL=<url-da-api>/api/v1`.
-O login deve passar o `access_token` para `ApiSemob.instance.definirToken(token)`.
+Antes de entrar, inicie o MongoDB e a API, e cadastre uma conta pelo endpoint
+`POST /api/v1/users` (documentado em `http://localhost:8000/docs`).
+O login chama `POST /auth/login` e mantém o token somente em memória. O botão
+`Sair`, a troca de senha e uma resposta 401 encerram a sessão e retornam à tela
+de entrada. Para o emulador Android, execute com
+`--dart-define=SEMOB_API_URL=http://10.0.2.2:8000/api/v1`; em um aparelho físico,
+use o endereço IP acessível do computador. Recuperação de senha por e-mail
+ainda requer um serviço de envio e endpoints de código de uso único.
 
 ## Estrutura da lib
 
 ```
 lib/
- ├─ main.dart                       app + troca de páginas pela navbar
+ ├─ main.dart                       entrada por sessão + troca de páginas
  ├─ models/
  │   ├─ dados_mes.dart              todos os números de um mês (+ ocorrências por linha)
  │   ├─ linha_resumo.dart           linha, km e viagens
  │   ├─ faixa_fcv.dart              faixa horária: programadas x realizadas
  │   ├─ alerta.dart                 ocorrência (gravidade e status)
  │   ├─ relatorio.dart              relatório gerado e tipos de relatório
- │   └─ relatorio_conteudo.dart     tabelas de um relatório (antes de virar arquivo)
+ │   └─ periodo_api.dart            parâmetros de data usados nos endpoints
  ├─ services/
- │   ├─ dados_meses.dart            dados de Jul, Ago e Set/2026 (GERADO do ZIP)
- │   ├─ dados_service.dart          acesso aos dados (trocar pela API depois)
- │   ├─ alertas_service.dart        regras que geram as ocorrências
- │   ├─ relatorio_service.dart      monta o conteúdo de cada tipo de relatório
- │   ├─ relatorio_exportador.dart   gera PDF, Excel (.xlsx) e CSV
+ │   ├─ api_semob.dart               cliente HTTP, autenticação e token
+ │   ├─ dados_paineis_api.dart       contratos dos painéis com o backend
  │   ├─ arquivos/                   salvar/baixar arquivo (web e desktop)
- │   ├─ mock_relatorios.dart        tipos e formatos de relatório
- │   ├─ perfil_service.dart         nome e senha do perfil (simulado)
+ │   ├─ mock_relatorios.dart        catálogo de tipos e formatos de relatório
  │   ├─ tema_service.dart           tema claro/escuro
  │   └─ formatadores.dart           formatação pt-BR, semanas e datas
  ├─ widgets/
@@ -42,6 +45,7 @@ lib/
  │   ├─ tabela.dart                 tabela que ocupa toda a largura do card
  │   └─ charts.dart                 gráficos (linha, barras, rosca) com eixo 0..máx
  └─ pages/
+     ├─ login.dart                  autenticação na API
      ├─ dashboard_geral.dart
      ├─ operacao_frota.dart
      ├─ analise_passageiros.dart
@@ -51,6 +55,7 @@ lib/
      └─ configuracoes.dart          tema claro/escuro, nome e senha
 ```
 
-Dependências: `fl_chart` (gráficos), `pdf` e `excel` (relatórios), `web` (download no navegador).
+Dependências principais: `http` (API), `fl_chart` (gráficos) e `web`
+(download no navegador). As telas de relatórios usam geração e download do backend.
 
 
