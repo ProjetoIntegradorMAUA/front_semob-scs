@@ -16,8 +16,8 @@ O login chama `POST /auth/login` e mantém o token somente em memória. O botão
 `Sair`, a troca de senha e uma resposta 401 encerram a sessão e retornam à tela
 de entrada. Para o emulador Android, execute com
 `--dart-define=SEMOB_API_URL=http://10.0.2.2:8000/api/v1`; em um aparelho físico,
-use o endereço IP acessível do computador. Recuperação de senha por e-mail
-ainda requer um serviço de envio e endpoints de código de uso único.
+use o endereço IP acessível do computador. A recuperação de senha usa código
+de seis dígitos enviado por SMTP; configure as variáveis SMTP no backend.
 
 ## Estrutura da lib
 

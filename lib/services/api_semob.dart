@@ -40,7 +40,7 @@ class ApiSemob {
     'SEMOB_API_URL',
     defaultValue: 'http://localhost:8000/api/v1',
   );
-  static final instance = ApiSemob();
+  static ApiSemob instance = ApiSemob();
 
   final http.Client _client;
   final String _url;
@@ -64,6 +64,34 @@ class ApiSemob {
       throw const ErroApi('A API não retornou uma sessão válida.');
     }
     definirToken(token);
+  }
+
+  Future<void> solicitarRecuperacao(String email) async {
+    await _enviar(
+      'POST',
+      '/auth/password-recovery/request',
+      dados: {'email': email.trim()},
+      autenticado: false,
+    );
+  }
+
+  Future<void> confirmarRecuperacao(
+    String email,
+    String codigo,
+    String novaSenha,
+    String confirmacao,
+  ) async {
+    await _enviar(
+      'POST',
+      '/auth/password-recovery/confirm',
+      dados: {
+        'email': email.trim(),
+        'codigo': codigo.trim(),
+        'nova_senha': novaSenha,
+        'confirmacao_senha': confirmacao,
+      },
+      autenticado: false,
+    );
   }
 
   /// Chame com o access_token retornado pela API ao entrar e com null ao sair.

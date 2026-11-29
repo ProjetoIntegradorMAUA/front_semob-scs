@@ -14,23 +14,29 @@ typedef DadosFinanceiros = ({
 });
 
 class DadosPaineisApi {
-  static final _api = ApiSemob.instance;
+  static ApiSemob get _api => ApiSemob.instance;
 
   static Future<DadosDashboard> dashboard(PeriodoApi periodo) async {
     final respostas = await Future.wait([
       _api.get('/dashboard/overview', parametros: periodo.parametros),
       _api.get('/analytics/passengers', parametros: periodo.parametros),
-      _api.get('/alerts', parametros: {
-        ...periodo.parametros,
-        'alert_status': 'open',
-        'severity': 'critical',
-        'page_size': '1',
-      }),
-      _api.get('/alerts', parametros: {
-        ...periodo.parametros,
-        'severity': 'attention',
-        'page_size': '1',
-      }),
+      _api.get(
+        '/alerts',
+        parametros: {
+          ...periodo.parametros,
+          'alert_status': 'open',
+          'severity': 'critical',
+          'page_size': '1',
+        },
+      ),
+      _api.get(
+        '/alerts',
+        parametros: {
+          ...periodo.parametros,
+          'severity': 'attention',
+          'page_size': '1',
+        },
+      ),
     ]);
     final resumo = respostas[0];
     final diarios = resumo.lista('daily');
@@ -51,8 +57,10 @@ class DadosPaineisApi {
   }
 
   static Future<DadosMes> frota(PeriodoApi periodo) async {
-    final dados =
-        await _api.get('/analytics/operations', parametros: periodo.parametros);
+    final dados = await _api.get(
+      '/analytics/operations',
+      parametros: periodo.parametros,
+    );
     return _mes(
       periodo,
       operacao: dados.lista('daily'),
@@ -63,8 +71,10 @@ class DadosPaineisApi {
   }
 
   static Future<DadosMes> passageiros(PeriodoApi periodo) async {
-    final dados =
-        await _api.get('/analytics/passengers', parametros: periodo.parametros);
+    final dados = await _api.get(
+      '/analytics/passengers',
+      parametros: periodo.parametros,
+    );
     return _mes(
       periodo,
       passageiros: dados.lista('daily'),
@@ -84,10 +94,12 @@ class DadosPaineisApi {
     ]);
     final dados = respostas.first;
     final diarios = dados.lista('daily');
-    final quantidadeSemanas =
-        semanasDoMes([for (final dia in diarios) dia.data('date').day]);
+    final quantidadeSemanas = semanasDoMes([
+      for (final dia in diarios) dia.data('date').day,
+    ]);
     final semanas = {
-      for (final semana in dados.lista('weekly')) semana.inteiro('week'): semana
+      for (final semana in dados.lista('weekly'))
+        semana.inteiro('week'): semana,
     };
     return (
       mes: _mes(periodo, financeiro: diarios),
@@ -98,8 +110,10 @@ class DadosPaineisApi {
       meses: [
         for (final mes in respostas.last.lista('monthly'))
           (
-            rotulo: PeriodoApi.mes(mes.inteiro('year'), mes.inteiro('month'))
-                .rotulo,
+            rotulo: PeriodoApi.mes(
+              mes.inteiro('year'),
+              mes.inteiro('month'),
+            ).rotulo,
             totalVendas: mes.decimal('sales'),
           ),
       ],
@@ -108,11 +122,11 @@ class DadosPaineisApi {
 
   static Future<List<Alerta>> alertas() async {
     final alertas = <Alerta>[];
-    for (var pagina = 1;; pagina++) {
-      final resposta = await _api.get('/alerts', parametros: {
-        'page': '$pagina',
-        'page_size': '100',
-      });
+    for (var pagina = 1; ; pagina++) {
+      final resposta = await _api.get(
+        '/alerts',
+        parametros: {'page': '$pagina', 'page_size': '100'},
+      );
       final itens = resposta.lista('items');
       alertas.addAll(itens.map(Alerta.daApi));
       if (itens.length < 100 ||
@@ -135,7 +149,7 @@ class DadosPaineisApi {
     List<JsonApi> financeiro = const [],
   }) {
     final horas = {
-      for (final hora in oferta) hora.inteiro('hour'): hora.inteiro('trips')
+      for (final hora in oferta) hora.inteiro('hour'): hora.inteiro('trips'),
     };
     return DadosMes(
       id: PeriodoApi.dataIso(periodo.inicio),
@@ -149,13 +163,19 @@ class DadosPaineisApi {
       kmTotal: km,
       linhas: [
         for (final linha in linhas)
-          LinhaResumo(linha.texto('line_code'), linha.decimal('total_km'),
-              linha.inteiro('completed_trips')),
+          LinhaResumo(
+            linha.texto('line_code'),
+            linha.decimal('total_km'),
+            linha.inteiro('completed_trips'),
+          ),
       ],
       faixas: [
         for (final faixa in faixas)
-          FaixaFcv(faixa.texto('label'), faixa.inteiro('scheduled'),
-              faixa.inteiro('completed')),
+          FaixaFcv(
+            faixa.texto('label'),
+            faixa.inteiro('scheduled'),
+            faixa.inteiro('completed'),
+          ),
       ],
       viagensPorHora: [
         if (horas.isNotEmpty)
