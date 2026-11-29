@@ -42,6 +42,18 @@ class DadosPaineisApi {
     );
   }
 
+  static Future<DadosMes> frota(PeriodoApi periodo) async {
+    final dados =
+        await _api.get('/analytics/operations', parametros: periodo.parametros);
+    return _mes(
+      periodo,
+      operacao: dados.lista('daily'),
+      km: dados.objeto('totals').decimal('total_km'),
+      linhas: dados.lista('lines'),
+      faixas: dados.lista('time_bands'),
+    );
+  }
+
   static DadosMes _mes(
     PeriodoApi periodo, {
     List<JsonApi> operacao = const [],
