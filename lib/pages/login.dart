@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:navbar/widgets/campos_login.dart';
+
+import '../services/api_semob.dart';
 import '../widgets/app_theme.dart';
 import 'esqueci_senha.dart';
 
 class LoginPage extends StatefulWidget {
-  final VoidCallback onLogin;
+  final ApiSemob? api;
 
-  const LoginPage({super.key, required this.onLogin});
+  const LoginPage({super.key, this.api});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -15,15 +17,37 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final emailController = TextEditingController();
   final senhaController = TextEditingController();
+  bool _entrando = false;
 
-  void entrar() {
+  @override
+  void dispose() {
+    emailController.dispose();
+    senhaController.dispose();
+    super.dispose();
+  }
+
+  Future<void> entrar() async {
+    if (_entrando) return;
     if (emailController.text.isEmpty || senhaController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Preencha o e-mail e a senha')),
       );
       return;
     }
-    widget.onLogin();
+    setState(() => _entrando = true);
+    try {
+      await (widget.api ?? ApiSemob.instance).entrar(
+        emailController.text,
+        senhaController.text,
+      );
+    } catch (erro) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(mensagemApi(erro))));
+      }
+    } finally {
+      if (mounted) setState(() => _entrando = false);
+    }
   }
 
   @override
@@ -109,7 +133,10 @@ class _LoginPageState extends State<LoginPage> {
                   aoEnviar: entrar,
                 ),
                 const SizedBox(height: 24),
-                BotaoPrincipal(texto: 'Entrar', aoClicar: entrar),
+                BotaoPrincipal(
+                  texto: _entrando ? 'Entrando…' : 'Entrar',
+                  aoClicar: entrar,
+                ),
                 const SizedBox(height: 16),
                 LinkTexto(
                   texto: 'Esqueci minha senha',
