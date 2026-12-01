@@ -65,7 +65,9 @@ class _LoginPageState extends State<LoginPage> {
                 padding: const EdgeInsets.all(54),
                 decoration: const BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [AppColors.sidebarBottom, AppColors.sidebarTop],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [AppColors.sidebarTop, AppColors.sidebarBottom],
                   ),
                 ),
                 child: Column(
