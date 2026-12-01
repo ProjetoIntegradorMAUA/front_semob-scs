@@ -48,7 +48,7 @@ class PaginaPorMes<T> extends StatefulWidget {
 
 class _PaginaPorMesState<T> extends State<PaginaPorMes<T>> {
   late final Future<List<PeriodoApi>> _periodos =
-      ApiSemob.instance.periodos(widget.series);
+      ApiSemob.instance.periodosFiltraveis(widget.series);
   PeriodoApi? _periodo;
   Future<T>? _dados;
 
@@ -84,7 +84,12 @@ class _PaginaPorMesState<T> extends State<PaginaPorMes<T>> {
             return _pagina(
                 '', const [EstadoDados(mensagem: 'Nenhum período com dados.')]);
           }
-          if (_periodo == null) _consultar(periodos.first, periodos);
+          if (_periodo == null) {
+            final mensal = periodos.firstWhere(
+                (item) => item.frequencia == 'Mensal',
+                orElse: () => periodos.first);
+            _consultar(mensal, periodos);
+          }
           final periodo = _periodo!;
           final filtro = widget.filtro;
           return FutureBuilder<T>(
@@ -108,12 +113,24 @@ class _PaginaPorMesState<T> extends State<PaginaPorMes<T>> {
                 if (filtro != null)
                   FiltroPeriodoCard(
                     titulo: filtro,
-                    opcoes: [for (final item in periodos) item.rotulo],
+                    opcoes: {
+                      for (final frequencia in const [
+                        'Semanal',
+                        'Quinzenal',
+                        'Mensal'
+                      ])
+                        frequencia: [
+                          for (final item in periodos)
+                            if (item.frequencia == frequencia) item.rotulo,
+                        ],
+                    },
+                    frequenciaInicial: periodo.frequencia,
                     inicial: periodo.rotulo,
                     descricao: 'Período exibido: ${periodo.intervalo}',
-                    aoFiltrar: (rotulo) {
-                      final escolhido =
-                          periodos.firstWhere((item) => item.rotulo == rotulo);
+                    aoFiltrar: (frequencia, rotulo) {
+                      final escolhido = periodos.firstWhere((item) =>
+                          item.frequencia == frequencia &&
+                          item.rotulo == rotulo);
                       if (escolhido != periodo) {
                         setState(() => _consultar(escolhido, periodos));
                       }

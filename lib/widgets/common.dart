@@ -211,14 +211,16 @@ class Pilula extends StatelessWidget {
 /// Card de filtro por período: o usuário escolhe e clica em "Filtrar".
 class FiltroPeriodoCard extends StatefulWidget {
   final String titulo;
-  final List<String> opcoes;
+  final Map<String, List<String>> opcoes;
+  final String frequenciaInicial;
   final String inicial;
   final String? descricao; // texto ao lado do botão (ex.: período exibido)
-  final ValueChanged<String> aoFiltrar;
+  final void Function(String frequencia, String periodo) aoFiltrar;
   const FiltroPeriodoCard({
     super.key,
     required this.titulo,
     required this.opcoes,
+    required this.frequenciaInicial,
     required this.inicial,
     required this.aoFiltrar,
     this.descricao,
@@ -229,6 +231,7 @@ class FiltroPeriodoCard extends StatefulWidget {
 }
 
 class _FiltroPeriodoCardState extends State<FiltroPeriodoCard> {
+  late String _frequencia = widget.frequenciaInicial;
   late String _selecionado = widget.inicial;
 
   @override
@@ -241,6 +244,27 @@ class _FiltroPeriodoCardState extends State<FiltroPeriodoCard> {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           SizedBox(
+            width: 200,
+            child: DropdownButtonFormField<String>(
+              initialValue: _frequencia,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                  labelText: 'Frequência', border: OutlineInputBorder(), isDense: true),
+              items: [
+                for (final f in widget.opcoes.keys)
+                  DropdownMenuItem(value: f, child: Text(f)),
+              ],
+              onChanged: (v) {
+                if (v != null) {
+                  setState(() {
+                    _frequencia = v;
+                    _selecionado = widget.opcoes[v]!.first;
+                  });
+                }
+              },
+            ),
+          ),
+          SizedBox(
             width: 300,
             child: DropdownButtonFormField<String>(
               initialValue: _selecionado,
@@ -248,7 +272,8 @@ class _FiltroPeriodoCardState extends State<FiltroPeriodoCard> {
               decoration: const InputDecoration(
                   labelText: 'Período', border: OutlineInputBorder(), isDense: true),
               items: [
-                for (final o in widget.opcoes) DropdownMenuItem(value: o, child: Text(o)),
+                for (final o in widget.opcoes[_frequencia]!)
+                  DropdownMenuItem(value: o, child: Text(o)),
               ],
               onChanged: (v) {
                 if (v != null) setState(() => _selecionado = v);
@@ -256,7 +281,7 @@ class _FiltroPeriodoCardState extends State<FiltroPeriodoCard> {
             ),
           ),
           FilledButton.icon(
-            onPressed: () => widget.aoFiltrar(_selecionado),
+            onPressed: () => widget.aoFiltrar(_frequencia, _selecionado),
             icon: const Icon(Icons.filter_alt_outlined, size: 18),
             label: const Text('Filtrar'),
           ),

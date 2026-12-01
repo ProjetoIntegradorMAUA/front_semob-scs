@@ -175,6 +175,52 @@ class ApiSemob {
     return [for (final mes in ordenados) PeriodoApi.mes(mes.year, mes.month)];
   }
 
+  /// Meses, quinzenas de 14 dias e semanas corridas dentro da cobertura.
+  Future<List<PeriodoApi>> periodosFiltraveis(List<String> series) async {
+    final meses = await periodos(series);
+    if (meses.isEmpty) return const [];
+    final cobertura = (await get('/dashboard/data-coverage'));
+    final coberturas = [
+      for (final serie in series)
+        if (cobertura.objeto(serie)['start_date'] != null &&
+            cobertura.objeto(serie)['end_date'] != null)
+          (
+            inicio: cobertura.objeto(serie).data('start_date'),
+            fim: cobertura.objeto(serie).data('end_date'),
+          ),
+    ];
+    if (coberturas.isEmpty) return meses;
+    coberturas.sort((a, b) => a.inicio.compareTo(b.inicio));
+    final inicio = coberturas.first.inicio;
+    final fim = coberturas.reduce((a, b) => a.fim.isAfter(b.fim) ? a : b).fim;
+    final opcoes = <PeriodoApi>[...meses];
+    for (var mes = DateTime(inicio.year, inicio.month);
+        !mes.isAfter(fim);
+        mes = DateTime(mes.year, mes.month + 1)) {
+      final ultimoDia = DateTime(mes.year, mes.month + 1, 0).day;
+      for (final faixa in [(1, 14), (15, ultimoDia)]) {
+        final inicioFaixa = DateTime(mes.year, mes.month, faixa.$1);
+        final fimFaixa = DateTime(mes.year, mes.month, faixa.$2);
+        final a = inicioFaixa.isBefore(inicio) ? inicio : inicioFaixa;
+        final b = fimFaixa.isAfter(fim) ? fim : fimFaixa;
+        if (b.isBefore(a)) continue;
+        opcoes.add(PeriodoApi(a, b,
+            descricao: 'Quinzena ${faixa.$1 == 1 ? '1' : '2'} · ${mes.month}/${mes.year}',
+            frequencia: 'Quinzenal'));
+      }
+    }
+    var semana = inicio;
+    while (!semana.isAfter(fim)) {
+      final fimSemana = semana.add(const Duration(days: 6));
+      final efetivoFim = fimSemana.isAfter(fim) ? fim : fimSemana;
+      opcoes.add(PeriodoApi(semana, efetivoFim,
+          descricao: 'Semana · ${PeriodoApi.dataIso(semana)} a ${PeriodoApi.dataIso(efetivoFim)}',
+          frequencia: 'Semanal'));
+      semana = efetivoFim.add(const Duration(days: 1));
+    }
+    return opcoes..sort((a, b) => b.fim.compareTo(a.fim));
+  }
+
   Future<http.Response> _enviar(
     String metodo,
     String rota, {

@@ -8,6 +8,14 @@ flutter pub get
 flutter run -d chrome --web-port 8080
 ```
 
+Para executar como aplicativo desktop no Linux (requer Flutter com suporte a
+Linux desktop e GTK 3 instalado):
+
+```bash
+flutter config --enable-linux-desktop
+flutter run -d linux
+```
+
 Em desenvolvimento, o front usa a API em `http://localhost:8000/api/v1`.
 Para outro endereço, use `--dart-define=SEMOB_API_URL=<url-da-api>/api/v1`.
 Antes de entrar, inicie o MongoDB e a API, e cadastre uma conta pelo endpoint

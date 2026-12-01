@@ -31,6 +31,7 @@ class _RelatoriosState extends State<_Relatorios> {
   static const _formatosApi = {'PDF': 'pdf', 'Excel': 'xlsx', 'CSV': 'csv'};
   final _api = ApiSemob.instance;
   String _tipo = MockRelatorios.tipos.first.nome;
+  String _frequenciaPeriodo = 'Mensal';
   String? _periodo;
   String _formato = MockRelatorios.formatos.first;
   bool _gerando = false;
@@ -38,7 +39,7 @@ class _RelatoriosState extends State<_Relatorios> {
   late Future<List<JsonApi>> _recentes = _carregarRecentes();
 
   Future<List<PeriodoApi>> _carregarPeriodos() =>
-      _api.periodos(const ['operations', 'passengers', 'financials']);
+      _api.periodosFiltraveis(const ['operations', 'passengers', 'financials']);
 
   Future<List<JsonApi>> _carregarRecentes() async =>
       (await _api.get('/reports', autenticado: true)).lista('items');
@@ -140,9 +141,13 @@ class _RelatoriosState extends State<_Relatorios> {
                   if (periodos.isEmpty) {
                     return const Text('Nenhum período com dados.');
                   }
-                  final periodo = periodos.firstWhere(
-                      (p) => p.rotulo == _periodo,
-                      orElse: () => periodos.first);
+                  final opcoesPeriodo = periodos
+                      .where((p) => p.frequencia == _frequenciaPeriodo)
+                      .toList();
+                  final periodo = opcoesPeriodo.firstWhere(
+                    (p) => p.rotulo == _periodo,
+                    orElse: () => opcoesPeriodo.first,
+                  );
                   return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -153,9 +158,18 @@ class _RelatoriosState extends State<_Relatorios> {
                             (v) => setState(() => _tipo = v)),
                         const SizedBox(height: 14),
                         _dropdown(
+                            'Frequência do período',
+                            _frequenciaPeriodo,
+                            const ['Semanal', 'Quinzenal', 'Mensal'],
+                            (v) => setState(() {
+                              _frequenciaPeriodo = v;
+                              _periodo = null;
+                            })),
+                        const SizedBox(height: 14),
+                        _dropdown(
                             'Período',
                             periodo.rotulo,
-                            [for (final p in periodos) p.rotulo],
+                            [for (final p in opcoesPeriodo) p.rotulo],
                             (v) => setState(() => _periodo = v)),
                         const SizedBox(height: 14),
                         Text('Formato do arquivo',
