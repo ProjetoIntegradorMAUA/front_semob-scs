@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:js_interop';
 import 'dart:typed_data';
 
@@ -14,10 +15,13 @@ Future<String?> salvarArquivo({
   final link = web.document.createElement('a') as web.HTMLAnchorElement
     ..href = url
     ..download = nome;
-  web.document.body?.append(link);
-  link.click();
-  link.remove();
-  web.URL.revokeObjectURL(url);
+  try {
+    web.document.body?.append(link);
+    link.click();
+  } finally {
+    link.remove();
+    Timer(const Duration(seconds: 30), () => web.URL.revokeObjectURL(url));
+  }
   return null; // o navegador escolhe a pasta (normalmente Downloads)
 }
 

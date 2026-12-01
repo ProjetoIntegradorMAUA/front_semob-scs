@@ -17,5 +17,5 @@ class MockRelatorios {
   ];
 
   static List<String> get periodos => DadosService.rotulos;
-  static const formatos = ['PDF', 'Excel', 'CSV'];
+  static const formatos = ['PDF', 'Excel'];
 }

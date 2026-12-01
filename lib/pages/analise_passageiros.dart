@@ -24,6 +24,7 @@ class AnalisePassageirosPage extends StatelessWidget {
         subtitulo: (mes) => mes.isEmpty
             ? 'Perfil de uso do sistema'
             : '$mes · Perfil de uso do sistema',
+        filtro: 'Filtros',
         series: const ['passengers'],
         consultar: (periodo, _) => DadosPaineisApi.passageiros(periodo),
         conteudo: _conteudo,

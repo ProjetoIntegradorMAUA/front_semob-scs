@@ -13,27 +13,50 @@ Future<String?> salvarArquivo({
   if (casa == null || casa.isEmpty) {
     throw UnsupportedError('Não foi possível achar a pasta Downloads.');
   }
-  final pasta = Directory('$casa${Platform.pathSeparator}Downloads');
+  var caminhoDownloads = Platform.environment['XDG_DOWNLOAD_DIR']?.trim() ?? '';
+  if (Platform.isLinux && caminhoDownloads.isEmpty) {
+    try {
+      final resultado = await Process.run('xdg-user-dir', ['DOWNLOAD']);
+      final xdg = (resultado.stdout as String).trim();
+      if (resultado.exitCode == 0 && xdg.isNotEmpty) caminhoDownloads = xdg;
+    } on ProcessException {
+      // Usa o diretório padrão quando xdg-user-dir não está instalado.
+    }
+  }
+  if (caminhoDownloads.isEmpty) {
+    caminhoDownloads = '$casa${Platform.pathSeparator}Downloads';
+  }
+  final pasta = Directory(caminhoDownloads);
   await pasta.create(recursive: true);
 
-  final destino = _caminhoLivre(pasta.path, nome);
-  await File(destino).writeAsBytes(bytes, flush: true);
-  return destino;
+  final arquivo = await _reservarArquivo(pasta.path, nome);
+  try {
+    await arquivo.writeAsBytes(bytes, flush: true);
+  } on FileSystemException {
+    try {
+      await arquivo.delete();
+    } on FileSystemException {
+      // Preserva o erro original de gravação.
+    }
+    rethrow;
+  }
+  return arquivo.path;
 }
 
 /// "relatorio.pdf" -> "relatorio (1).pdf" se já existir.
-String _caminhoLivre(String pasta, String nome) {
+Future<File> _reservarArquivo(String pasta, String nome) async {
   final sep = Platform.pathSeparator;
   final ponto = nome.lastIndexOf('.');
   final base = ponto > 0 ? nome.substring(0, ponto) : nome;
   final ext = ponto > 0 ? nome.substring(ponto) : '';
   var candidato = '$pasta$sep$nome';
-  var i = 1;
-  while (File(candidato).existsSync()) {
-    candidato = '$pasta$sep$base ($i)$ext';
-    i++;
+  for (var copia = 1; ; copia++) {
+    try {
+      return await File(candidato).create(exclusive: true);
+    } on PathExistsException {
+      candidato = '$pasta$sep$base ($copia)$ext';
+    }
   }
-  return candidato;
 }
 
 /// Abre o explorador de arquivos já com o arquivo selecionado.

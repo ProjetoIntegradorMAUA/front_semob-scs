@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../models/periodo_api.dart';
 import '../services/api_semob.dart';
@@ -15,7 +17,7 @@ class RelatoriosGerenciaisPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const PageScaffold(
         title: 'Relatórios Gerenciais',
-        subtitle: 'Gere relatórios em PDF, Excel ou CSV e baixe na hora',
+        subtitle: 'Gere relatórios em PDF ou Excel e baixe na hora',
         children: [ConteudoAutenticado(child: _Relatorios())],
       );
 }
@@ -28,15 +30,99 @@ class _Relatorios extends StatefulWidget {
 }
 
 class _RelatoriosState extends State<_Relatorios> {
-  static const _formatosApi = {'PDF': 'pdf', 'Excel': 'xlsx', 'CSV': 'csv'};
+  static const _formatosApi = {'PDF': 'pdf', 'Excel': 'xlsx'};
   final _api = ApiSemob.instance;
   String _tipo = MockRelatorios.tipos.first.nome;
   String _frequenciaPeriodo = 'Mensal';
   String? _periodo;
   String _formato = MockRelatorios.formatos.first;
-  bool _gerando = false;
+  String? _progressoRelatorio;
+  OverlayEntry? _badgeDownload;
+  Timer? _badgeTimer;
   late final Future<List<PeriodoApi>> _periodos = _carregarPeriodos();
   late Future<List<JsonApi>> _recentes = _carregarRecentes();
+
+  @override
+  void dispose() {
+    _badgeTimer?.cancel();
+    _badgeDownload?.remove();
+    super.dispose();
+  }
+
+  void _mostrarBadgeDownload(String caminho) {
+    _badgeTimer?.cancel();
+    _badgeDownload?.remove();
+    final nome = caminho.split(RegExp(r'[/\\]')).last;
+    _badgeDownload = OverlayEntry(
+      builder: (overlayContext) => Positioned(
+        top: 16,
+        right: 16,
+        child: SafeArea(
+          child: Material(
+            color: Colors.transparent,
+            child: Container(
+              width: 360,
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+              decoration: BoxDecoration(
+                color: Theme.of(overlayContext).colorScheme.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF16834A), width: 1.5),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Colors.black26,
+                    blurRadius: 18,
+                    offset: Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Row(children: [
+                const Icon(Icons.check_circle, color: Color(0xFF16834A)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        'Download concluído',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(nome, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(0, 32),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: () => mostrarNaPasta(caminho),
+                        icon: const Icon(Icons.folder_open, size: 16),
+                        label: const Text('Abrir pasta'),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Fechar notificação',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _fecharBadgeDownload,
+                  icon: const Icon(Icons.close),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+    Overlay.of(context, rootOverlay: true).insert(_badgeDownload!);
+    _badgeTimer = Timer(const Duration(seconds: 8), _fecharBadgeDownload);
+  }
+
+  void _fecharBadgeDownload() {
+    _badgeTimer?.cancel();
+    _badgeDownload?.remove();
+    _badgeDownload = null;
+  }
 
   Future<List<PeriodoApi>> _carregarPeriodos() =>
       _api.periodosFiltraveis(const ['operations', 'passengers', 'financials']);
@@ -44,21 +130,25 @@ class _RelatoriosState extends State<_Relatorios> {
   Future<List<JsonApi>> _carregarRecentes() async =>
       (await _api.get('/reports', autenticado: true)).lista('items');
 
-  void _mensagem(String texto, {String? caminho}) {
+  void _mensagem(String texto, {bool sucesso = false}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       duration: const Duration(seconds: 6),
-      content: Text(texto),
-      action: caminho == null
-          ? null
-          : SnackBarAction(
-              label: 'Mostrar', onPressed: () => mostrarNaPasta(caminho)),
+      behavior: SnackBarBehavior.floating,
+      content: Row(children: [
+        Icon(
+          sucesso ? Icons.check_circle_outline : Icons.error_outline,
+          color: Colors.white,
+        ),
+        const SizedBox(width: 10),
+        Expanded(child: Text(texto)),
+      ]),
     ));
   }
 
   Future<void> _gerar(PeriodoApi periodo) async {
-    if (_gerando) return;
-    setState(() => _gerando = true);
+    if (_progressoRelatorio != null) return;
+    setState(() => _progressoRelatorio = 'Gerando relatório…');
     try {
       final tipo =
           MockRelatorios.tipos.firstWhere((tipo) => tipo.nome == _tipo);
@@ -67,35 +157,61 @@ class _RelatoriosState extends State<_Relatorios> {
         'report_type': tipo.codigo,
         'format': _formatosApi[_formato],
       });
-      if (!mounted) return;
-      setState(() => _recentes = _carregarRecentes());
-      if (relatorio.texto('status') == 'completed') {
-        await _baixarNovamente(relatorio);
+      final pronto = await _aguardarArquivo(relatorio);
+      if (mounted) {
+        setState(() => _progressoRelatorio = 'Baixando relatório…');
       }
+      await _baixar(pronto);
     } catch (e) {
-      if (mounted) setState(() => _recentes = _carregarRecentes());
       _mensagem('Não foi possível gerar o relatório: ${mensagemApi(e)}');
     } finally {
-      if (mounted) setState(() => _gerando = false);
+      if (mounted) {
+        setState(() {
+          _progressoRelatorio = null;
+          _recentes = _carregarRecentes();
+        });
+      }
     }
   }
 
-  Future<void> _baixarNovamente(JsonApi relatorio) async {
+  Future<JsonApi> _aguardarArquivo(JsonApi relatorio) async {
+    final id = Uri.encodeComponent(relatorio.texto('id'));
+    var atual = relatorio;
+    for (var tentativa = 0; tentativa <= 20; tentativa++) {
+      final status = atual.texto('status');
+      if (status == 'completed' && atual['file_name'] != null) return atual;
+      if (status == 'failed') {
+        throw const ErroApi('A geração do relatório falhou.');
+      }
+      if (tentativa == 20) break;
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      atual = await _api.get('/reports/$id', autenticado: true);
+    }
+    throw const ErroApi('O relatório ainda não ficou disponível para baixar.');
+  }
+
+  Future<void> _baixar(JsonApi relatorio) async {
     try {
       final nome = relatorio.texto('file_name').split(RegExp(r'[/\\]')).last;
       final bytes = await _api.baixarRelatorio(relatorio.texto('id'));
-      if (!mounted) return;
+      if (bytes.isEmpty) {
+        throw const ErroApi('A API retornou um arquivo vazio.');
+      }
       final destino = await salvarArquivo(
         nome: nome,
         bytes: bytes,
-        mime:
-            relatorio['content_type'] as String? ?? 'application/octet-stream',
+        mime: relatorio['content_type'] as String? ?? 'application/octet-stream',
       );
-      _mensagem(
-          destino == null ? 'Download iniciado: $nome' : 'Salvo em: $destino',
-          caminho: destino);
+      if (!mounted) return;
+      if (destino == null) {
+        _mensagem('Download iniciado: $nome', sucesso: true);
+      } else {
+        _mostrarBadgeDownload(destino);
+      }
     } catch (e) {
-      _mensagem('Não foi possível baixar o arquivo: ${mensagemApi(e)}');
+      _mensagem(e is ErroApi
+          ? 'Não foi possível baixar o relatório: ${e.mensagem}'
+          : 'Não foi possível salvar o relatório na pasta de downloads.');
     }
   }
 
@@ -191,17 +307,18 @@ class _RelatoriosState extends State<_Relatorios> {
                           height: 46,
                           child: FilledButton.icon(
                             key: const Key('botao-gerar-relatorio'),
-                            onPressed: _gerando ? null : () => _gerar(periodo),
-                            icon: _gerando
+                            onPressed: _progressoRelatorio == null
+                                ? () => _gerar(periodo)
+                                : null,
+                            icon: _progressoRelatorio != null
                                 ? const SizedBox(
                                     width: 18,
                                     height: 18,
                                     child: CircularProgressIndicator(
                                         strokeWidth: 2))
                                 : const Icon(Icons.download_outlined),
-                            label: Text(_gerando
-                                ? 'Gerando...'
-                                : 'Gerar e baixar relatório'),
+                            label: Text(_progressoRelatorio ??
+                                'Gerar e baixar relatório'),
                           ),
                         ),
                       ]);
@@ -289,9 +406,12 @@ class _RelatoriosState extends State<_Relatorios> {
     final tipo = MockRelatorios.tipos
         .firstWhere((tipo) => tipo.codigo == r.texto('report_type'));
     final periodo = PeriodoApi(r.data('start_date'), r.data('end_date'));
-    final formato = _formatosApi.entries
-        .firstWhere((f) => f.value == r.texto('format'))
-        .key;
+    final formatosExistentes = _formatosApi.entries
+        .where((f) => f.value == r.texto('format'))
+        .toList();
+    final formato = formatosExistentes.isEmpty
+        ? 'CSV (antigo)'
+        : formatosExistentes.first.key;
     final status = r.texto('status');
     return [
       Text(tipo.nome),
@@ -299,7 +419,7 @@ class _RelatoriosState extends State<_Relatorios> {
               periodo.inicio.year == periodo.fim.year
           ? periodo.rotulo
           : periodo.intervalo),
-      Text(fmtDataHora(r.data('created_at').toLocal())),
+      Text(fmtDataHora(_dataEmGmtMenosTres(r.texto('created_at')))),
       Text(formato),
       if (status == 'completed')
         const Pilula('Concluído', AppColors.green)
@@ -309,10 +429,18 @@ class _RelatoriosState extends State<_Relatorios> {
         IconButton(
           tooltip: 'Baixar novamente',
           icon: const Icon(Icons.download_outlined, size: 20),
-          onPressed: () => _baixarNovamente(r),
+          onPressed: () => _baixar(r),
         )
       else
         const SizedBox.shrink(),
     ];
+  }
+
+  DateTime _dataEmGmtMenosTres(String valor) {
+    // Datas sem fuso da API também representam UTC; não interpretar como hora local.
+    final temFuso = RegExp(r'(Z|[+-]\d{2}:?\d{2})$', caseSensitive: false)
+        .hasMatch(valor);
+    final utc = DateTime.parse(temFuso ? valor : '${valor}Z').toUtc();
+    return utc.subtract(const Duration(hours: 3));
   }
 }

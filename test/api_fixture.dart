@@ -1,12 +1,17 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:navbar/services/api_semob.dart';
 
-ApiSemob apiFixture() => ApiSemob(
+ApiSemob apiFixture({
+  FutureOr<http.Response?> Function(http.Request)? responder,
+}) => ApiSemob(
   url: 'http://localhost:8000/api/v1',
   client: MockClient((request) async {
+    final resposta = await responder?.call(request);
+    if (resposta != null) return resposta;
     final path = request.url.path.replaceFirst('/api/v1', '');
     final body = switch (path) {
       '/dashboard/data-coverage' => {

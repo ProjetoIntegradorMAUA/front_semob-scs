@@ -16,6 +16,7 @@ class DashboardGeralPage extends StatelessWidget {
         titulo: 'Dashboard de Operação',
         subtitulo: (mes) =>
             mes.isEmpty ? 'São Caetano do Sul' : '$mes · São Caetano do Sul',
+        filtro: 'Filtros',
         series: const ['operations', 'passengers', 'financials'],
         consultar: (periodo, _) => DadosPaineisApi.dashboard(periodo),
         conteudo: _conteudo,
