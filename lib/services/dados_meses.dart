@@ -1,5 +1,3 @@
-// GERADO a partir do ZIP "Dados de Utilização do Transporte Municipal" (Julho, Agosto e Setembro/2026).
-// Não edite à mão. Quando existir API, o DadosService passa a buscar da API.
 
 import '../models/dados_mes.dart';
 import '../models/faixa_fcv.dart';

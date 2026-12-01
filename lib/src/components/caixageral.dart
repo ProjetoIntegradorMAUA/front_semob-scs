@@ -7,7 +7,6 @@ class CaixaGeral extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Valores temporários para testar o visual
     const int quilometragem = 124580;
     const double variacao = 3.2;
 

@@ -1,7 +1,6 @@
 import '../models/relatorio.dart';
 import 'dados_service.dart';
 
-/// Opções da tela de relatórios.
 class MockRelatorios {
   static const tipos = <TipoRelatorio>[
     TipoRelatorio('consolidated', 'Consolidado Mensal',

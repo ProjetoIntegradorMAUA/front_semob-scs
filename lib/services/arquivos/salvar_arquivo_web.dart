@@ -4,7 +4,6 @@ import 'dart:typed_data';
 
 import 'package:web/web.dart' as web;
 
-/// Web: cria um link temporário e "clica" nele para o navegador baixar.
 Future<String?> salvarArquivo({
   required String nome,
   required Uint8List bytes,
@@ -22,7 +21,7 @@ Future<String?> salvarArquivo({
     link.remove();
     Timer(const Duration(seconds: 30), () => web.URL.revokeObjectURL(url));
   }
-  return null; // o navegador escolhe a pasta (normalmente Downloads)
+  return null;
 }
 
 Future<void> mostrarNaPasta(String caminho) async {}

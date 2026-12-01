@@ -12,16 +12,6 @@ class _Bruto {
   const _Bruto(this.data, this.linha, this.tipo, this.descricao, this.gravidade);
 }
 
-/// Gera as ocorrências a partir dos dados dos meses.
-///
-/// REGRAS (simuladas — os relatórios não trazem gravidade nem status):
-///  - Viagens não realizadas (por dia e linha): 3 ou mais = crítico,
-///    2 = atenção, 1 = baixo.
-///  - Viagens não iniciadas / não terminadas (por dia e linha): 3 ou mais =
-///    crítico, senão atenção.
-///  - Saldo diário negativo (vendas - utilização, vale para todas as linhas):
-///    <= -7.500 crítico, <= -3.000 atenção, demais baixo.
-///  - Status: crítico = aberto, atenção = em análise, baixo = resolvido.
 class AlertasService {
   static const todas = 'Todas';
 
@@ -53,7 +43,7 @@ class AlertasService {
         },
       ));
     }
-    return lista.reversed.toList(); // mais recentes primeiro
+    return lista.reversed.toList();
   }
 
   static void _viagens(
@@ -63,7 +53,6 @@ class AlertasService {
     List<_Bruto> saida, {
     bool naoRealizada = false,
   }) {
-    // agrupa por dia + linha
     final grupos = <String, List<OcorrenciaViagem>>{};
     for (final o in ocorrencias) {
       grupos.putIfAbsent('${o.dia}|${o.linha}', () => []).add(o);

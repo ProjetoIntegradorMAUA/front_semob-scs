@@ -1,26 +1,21 @@
 import 'faixa_fcv.dart';
 import 'linha_resumo.dart';
 
-/// Uma viagem com problema (não realizada, não iniciada ou não terminada).
 class OcorrenciaViagem {
   final int dia;
   final String linha;
   final String sentido;
-  final String horario; // "HH:MM" previsto
+  final String horario;
   const OcorrenciaViagem(this.dia, this.linha, this.sentido, this.horario);
 }
 
-/// Todos os números de um mês (ou quinzena) usados pelas telas.
-/// Cada grupo de séries tem a sua própria lista de dias, porque os relatórios
-/// de passageiros e de vendas nem sempre cobrem os mesmos dias da operação.
 class DadosMes {
   final String id;
-  final String rotulo; // "Agosto/2026"
-  final String periodo; // "01 a 31/08"
-  final String? nota; // aviso exibido na tela (ex.: dados parciais)
+  final String rotulo;
+  final String periodo;
+  final String? nota;
   final int mes;
 
-  // Operação (frota)
   final List<int> diasOper;
   final List<int> viagensProg;
   final List<int> viagensReal;
@@ -28,21 +23,17 @@ class DadosMes {
   final List<LinhaResumo> linhas;
   final List<FaixaFcv> faixas;
 
-  /// Viagens realizadas por hora de saída, de 4h até 3h (24 valores).
   final List<int> viagensPorHora;
 
-  // Passageiros
   final List<int> diasPass;
   final List<int> catraca;
   final List<int> antecipados;
   final List<int> naoPagantes;
 
-  // Financeiro
   final List<int> diasFin;
   final List<double> vendas;
   final List<double> utilizacao;
 
-  // Ocorrências de viagem (com a linha em que aconteceram)
   final List<OcorrenciaViagem> naoRealizadas;
   final List<OcorrenciaViagem> naoTerminadas;
   final List<OcorrenciaViagem> naoIniciadas;
@@ -80,7 +71,6 @@ class DadosMes {
   static int _somaInt(List<int> l) => l.fold<int>(0, (a, b) => a + b);
   static double _somaDouble(List<double> l) => l.fold<double>(0, (a, b) => a + b);
 
-  // ---- operação
   int get viagensProgramadas => _somaInt(viagensProg);
   int get viagensRealizadas => _somaInt(viagensReal);
   int get viagensNaoRealizadas => viagensProgramadas - viagensRealizadas;
@@ -90,14 +80,12 @@ class DadosMes {
         for (var i = 0; i < viagensProg.length; i++) viagensProg[i] - viagensReal[i]
       ];
 
-  /// Linhas ordenadas da que mais fez viagens para a que menos fez.
   List<LinhaResumo> get linhasOrdenadas {
     final l = List<LinhaResumo>.of(linhas);
     l.sort((a, b) => b.viagens.compareTo(a.viagens));
     return l;
   }
 
-  // ---- passageiros
   int get passageirosCatraca => _somaInt(catraca);
   int get passageirosAntecipados => _somaInt(antecipados);
   int get passageirosPagantes => passageirosCatraca + passageirosAntecipados;
@@ -110,7 +98,6 @@ class DadosMes {
   double get mediaDiariaPassageiros =>
       diasPass.isEmpty ? 0 : passageirosTotal / diasPass.length;
 
-  // ---- financeiro
   double get totalVendas => _somaDouble(vendas);
   double get totalUtilizacao => _somaDouble(utilizacao);
   double get creditoCirculante => totalVendas - totalUtilizacao;

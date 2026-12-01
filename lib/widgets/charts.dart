@@ -6,9 +6,6 @@ import '../services/formatadores.dart';
 import 'app_theme.dart';
 import 'common.dart';
 
-/// Escala "bonita" para o eixo Y: começa em 0, anda de passo redondo
-/// (1, 2 ou 5 x potência de 10) e termina SEMPRE acima do maior valor.
-/// Ex.: maior valor 41.562 -> passo 10.000, eixo de 0 a 50.000.
 ({double max, double passo}) escalaEixo(double maiorValor, {int divisoes = 5}) {
   if (maiorValor <= 0) return (max: 1.0, passo: 1.0);
   final bruto = maiorValor / divisoes;
@@ -54,14 +51,13 @@ FlTitlesData _titles(BuildContext context, List<String> labels, double passo) =>
         sideTitles: SideTitles(
           showTitles: true,
           reservedSize: 56,
-          interval: passo, // um rótulo por degrau: nunca ficam um sobre o outro
+          interval: passo,
           getTitlesWidget: (v, _) => Text(fmtInt(v), style: _axisStyle(context)),
         ),
       ),
       bottomTitles: AxisTitles(
         sideTitles: SideTitles(
           showTitles: true,
-          // muitos rótulos (ex.: 31 dias) -> mostra de 3 em 3
           interval: labels.length > 12 ? 3.0 : 1.0,
           getTitlesWidget: (v, _) {
             final i = v.toInt();
@@ -78,7 +74,6 @@ FlTitlesData _titles(BuildContext context, List<String> labels, double passo) =>
 const _tooltipStyle =
     TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12);
 
-/// Legenda simples: bolinha colorida + nome.
 class _Legend extends StatelessWidget {
   final List<(String, Color)> itens;
   const _Legend(this.itens);
@@ -102,11 +97,10 @@ class _Legend extends StatelessWidget {
 class LineSeries {
   final List<double> values;
   final Color color;
-  final String? name; // se informado, aparece na legenda
+  final String? name;
   const LineSeries(this.values, this.color, [this.name]);
 }
 
-/// Gráfico de linha (uma ou mais séries).
 class LineChartCard extends StatelessWidget {
   final String title;
   final List<String> labels;
@@ -178,7 +172,6 @@ class LineChartCard extends StatelessWidget {
   }
 }
 
-/// Gráfico de barras verticais (uma série).
 class BarChartCard extends StatelessWidget {
   final String title;
   final List<String> labels;
@@ -240,7 +233,6 @@ class BarSeries {
   const BarSeries(this.name, this.values, this.color);
 }
 
-/// Barras agrupadas (várias séries lado a lado) com legenda.
 class GroupedBarChartCard extends StatelessWidget {
   final String title;
   final List<String> labels;
@@ -305,8 +297,6 @@ class DonutSlice {
   const DonutSlice(this.label, this.value, this.color);
 }
 
-/// Gráfico de rosca com legenda. [format] formata os valores da legenda
-/// (padrão: número inteiro com ponto de milhar).
 class DonutChartCard extends StatelessWidget {
   final String title;
   final List<DonutSlice> slices;

@@ -437,7 +437,6 @@ class _RelatoriosState extends State<_Relatorios> {
   }
 
   DateTime _dataEmGmtMenosTres(String valor) {
-    // Datas sem fuso da API também representam UTC; não interpretar como hora local.
     final temFuso = RegExp(r'(Z|[+-]\d{2}:?\d{2})$', caseSensitive: false)
         .hasMatch(valor);
     final utc = DateTime.parse(temFuso ? valor : '${valor}Z').toUtc();

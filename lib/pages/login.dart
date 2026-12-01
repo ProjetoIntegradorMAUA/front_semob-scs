@@ -57,66 +57,9 @@ class _LoginPageState extends State<LoginPage> {
     return Scaffold(
       body: Row(
         children: [
-          // Lado esquerdo (só aparece em tela grande)
-          if (desktop)
-            Expanded(
-              flex: 45,
-              child: Container(
-                padding: const EdgeInsets.all(54),
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [AppColors.sidebarTop, AppColors.sidebarBottom],
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'SEMOB-SCS',
-                          style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                        Text(
-                          'Dashboard de Operação de Transporte',
-                          style: TextStyle(color: Colors.white70),
-                        ),
-                      ],
-                    ),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(60),
-                      child: Image.asset('assets/images/bus.png'),
-                    ),
-                    const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Gestão inteligente da mobilidade urbana',
-                          style: TextStyle(fontSize: 16, color: Colors.white),
-                        ),
-                        SizedBox(height: 8),
-                        Text(
-                          'São Caetano do Sul • Secretaria de Mobilidade Urbana',
-                          style: TextStyle(fontSize: 11, color: Colors.white60),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-          // Lado direito (formulário)
+          if (desktop) const Expanded(flex: 55, child: _PainelVisualLogin()),
           Expanded(
-            flex: 55,
+            flex: 45,
             child: CardFormulario(
               titulo: 'Bem-vindo',
               subtitulo: 'Acesse o painel de operação de transporte',
@@ -156,6 +99,77 @@ class _LoginPageState extends State<LoginPage> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _PainelVisualLogin extends StatelessWidget {
+  const _PainelVisualLogin();
+
+  @override
+  Widget build(BuildContext context) {
+    final fundo = Theme.of(context).scaffoldBackgroundColor;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [AppColors.sidebarTop, AppColors.sidebarBottom],
+            ),
+          ),
+        ),
+        Align(
+          child: FractionallySizedBox(
+            widthFactor: 1,
+            heightFactor: 0.92,
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (limites) => LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.transparent,
+                  Colors.white.withValues(alpha: 0.43),
+                  Colors.white.withValues(alpha: 0.34),
+                  Colors.transparent,
+                ],
+                stops: const [0, 0.14, 0.86, 1],
+              ).createShader(limites),
+              child: const Image(
+                image: AssetImage('assets/images/bus.png'),
+                fit: BoxFit.cover,
+                alignment: Alignment(0.62, 0),
+                excludeFromSemantics: true,
+              ),
+            ),
+          ),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [fundo.withValues(alpha: 0), fundo],
+              stops: const [0.7, 1],
+            ),
+          ),
+        ),
+        const SafeArea(
+          minimum: EdgeInsets.all(28),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: Image(
+              image: AssetImage('assets/images/brasao_sao_caetano.png'),
+              width: 64,
+              height: 70,
+              fit: BoxFit.contain,
+              semanticLabel: 'Brasão de São Caetano do Sul',
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

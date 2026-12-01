@@ -5,7 +5,6 @@ import 'alertas_service.dart';
 import 'dados_service.dart';
 import 'formatadores.dart';
 
-/// Monta o CONTEÚDO de cada tipo de relatório a partir dos dados do mês.
 class RelatorioService {
   static ConteudoRelatorio montar({
     required String tipo,

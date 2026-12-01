@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'app_theme.dart';
 
-/// Rótulo + campo de texto
 class CampoTexto extends StatelessWidget {
   final String rotulo;
   final String dica;
@@ -50,7 +49,6 @@ class CampoTexto extends StatelessWidget {
   }
 }
 
-/// Botão azul de largura total
 class BotaoPrincipal extends StatelessWidget {
   final String texto;
   final VoidCallback aoClicar;
@@ -74,7 +72,6 @@ class BotaoPrincipal extends StatelessWidget {
   }
 }
 
-/// Texto azul clicável
 class LinkTexto extends StatelessWidget {
   final String texto;
   final VoidCallback aoClicar;
@@ -93,7 +90,6 @@ class LinkTexto extends StatelessWidget {
   }
 }
 
-/// Card branco centralizado com título e subtítulo
 class CardFormulario extends StatelessWidget {
   final String titulo;
   final String subtitulo;
@@ -109,7 +105,7 @@ class CardFormulario extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cores = context.cores;
-    final pequeno = MediaQuery.sizeOf(context).width < 500; // celular
+    final pequeno = MediaQuery.sizeOf(context).width < 500;
 
     return SafeArea(
       child: Center(

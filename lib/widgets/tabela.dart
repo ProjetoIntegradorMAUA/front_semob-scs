@@ -2,17 +2,14 @@ import 'package:flutter/material.dart';
 import '../services/dados_service.dart';
 import 'app_theme.dart';
 
-/// Coluna de [TabelaCheia]. [flex] = proporção da largura.
 class TabCol {
   final String titulo;
   final int flex;
-  final bool direita; // números ficam alinhados à direita
-  final double largMin; // usado só para rolar na horizontal em telas estreitas
+  final bool direita;
+  final double largMin;
   const TabCol(this.titulo, {this.flex = 1, this.direita = false, this.largMin = 90});
 }
 
-/// Tabela que ocupa TODA a largura do card (as colunas se distribuem).
-/// Em telas estreitas (celular) ela rola na horizontal.
 class TabelaCheia extends StatelessWidget {
   final List<TabCol> colunas;
   final List<List<Widget>> linhas;
@@ -87,8 +84,6 @@ class TabelaCheia extends StatelessWidget {
   }
 }
 
-/// Célula "Linha": número em destaque e nome da linha embaixo.
-/// Para ocorrências que valem para o sistema todo, mostra "Todas".
 Widget celulaLinha(BuildContext context, String codigo) {
   final nome = DadosService.nomeLinha(codigo);
   if (nome.isEmpty) {

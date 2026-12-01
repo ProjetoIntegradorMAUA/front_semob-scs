@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-/// Desktop: grava o arquivo na pasta Downloads do usuário.
 Future<String?> salvarArquivo({
   required String nome,
   required Uint8List bytes,
@@ -20,7 +19,6 @@ Future<String?> salvarArquivo({
       final xdg = (resultado.stdout as String).trim();
       if (resultado.exitCode == 0 && xdg.isNotEmpty) caminhoDownloads = xdg;
     } on ProcessException {
-      // Usa o diretório padrão quando xdg-user-dir não está instalado.
     }
   }
   if (caminhoDownloads.isEmpty) {
@@ -36,14 +34,12 @@ Future<String?> salvarArquivo({
     try {
       await arquivo.delete();
     } on FileSystemException {
-      // Preserva o erro original de gravação.
     }
     rethrow;
   }
   return arquivo.path;
 }
 
-/// "relatorio.pdf" -> "relatorio (1).pdf" se já existir.
 Future<File> _reservarArquivo(String pasta, String nome) async {
   final sep = Platform.pathSeparator;
   final ponto = nome.lastIndexOf('.');
@@ -59,7 +55,6 @@ Future<File> _reservarArquivo(String pasta, String nome) async {
   }
 }
 
-/// Abre o explorador de arquivos já com o arquivo selecionado.
 Future<void> mostrarNaPasta(String caminho) async {
   try {
     if (Platform.isWindows) {
@@ -71,6 +66,5 @@ Future<void> mostrarNaPasta(String caminho) async {
       await Process.run('xdg-open', [pasta]);
     }
   } catch (_) {
-    // se não der para abrir a pasta, não é um erro grave
   }
 }

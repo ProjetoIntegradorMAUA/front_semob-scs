@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Cores de marca: iguais no tema claro e no escuro.
 class AppColors {
   static const primary = Color(0xFF1D5FD1);
   static const sidebarTop = Color(0xFF0A3D91);
@@ -13,8 +12,6 @@ class AppColors {
   static const green = Color(0xFF22C55E);
 }
 
-/// Cores que MUDAM entre tema claro e escuro (fundo, cards, bordas e textos).
-/// Uso: `context.cores.card`, `context.cores.muted`, etc.
 @immutable
 class AppPalette extends ThemeExtension<AppPalette> {
   final Color background;
@@ -80,7 +77,6 @@ extension AppThemeContext on BuildContext {
   AppPalette get cores => Theme.of(this).extension<AppPalette>()!;
 }
 
-/// Moldura branca (ou escura) dos cards.
 BoxDecoration cardDecoration(BuildContext context) => BoxDecoration(
       color: context.cores.card,
       borderRadius: BorderRadius.circular(12),

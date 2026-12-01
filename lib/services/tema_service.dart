@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Guarda se o app está no tema claro ou escuro.
-/// O main.dart escuta este serviço e troca o tema na hora.
-/// (Fica só em memória: ao fechar o app volta para o claro.)
 class TemaService extends ChangeNotifier {
   TemaService._();
   static final TemaService instance = TemaService._();

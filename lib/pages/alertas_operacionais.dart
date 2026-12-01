@@ -35,7 +35,7 @@ class _AlertasOperacionaisPageState extends State<AlertasOperacionaisPage> {
 
   final Future<List<Alerta>> _dados = DadosPaineisApi.alertas();
   String _periodo = _todosPeriodos;
-  Gravidade? _filtro; // null = todas as gravidades
+  Gravidade? _filtro;
   int _visiveis = 10;
 
   int _conta(List<Alerta> lista, Gravidade g) =>

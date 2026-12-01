@@ -22,7 +22,6 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Troca o tema na hora quando o switch de Configurações muda.
     return ListenableBuilder(
       listenable: TemaService.instance,
       builder: (context, _) => MaterialApp(
@@ -37,7 +36,6 @@ class MyApp extends StatelessWidget {
   }
 }
 
-/// Mostra o login primeiro; ao entrar, troca para o app principal.
 class Entrada extends StatefulWidget {
   const Entrada({super.key});
 
@@ -54,7 +52,6 @@ class _EntradaState extends State<Entrada> {
   );
 }
 
-/// Junta a SideNavbar com a página escolhida.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -65,7 +62,6 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _pagina = 0;
 
-  // Índices iguais aos do navbar.dart
   Widget _conteudo() {
     switch (_pagina) {
       case 0:
@@ -106,7 +102,6 @@ class _HomeShellState extends State<HomeShell> {
       );
     }
 
-    // Mobile: navbar vira menu lateral (hambúrguer)
     return Scaffold(
       appBar: AppBar(
         backgroundColor: const Color(0xFF004B93),

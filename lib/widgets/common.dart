@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'app_theme.dart';
 
-/// Moldura padrão de cada página: título, subtítulo e lista de blocos.
-/// O conteúdo é centralizado e limitado a 1400 px (telas muito largas).
 class PageScaffold extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -40,7 +38,6 @@ class PageScaffold extends StatelessWidget {
   }
 }
 
-/// Card branco (ou escuro) com título.
 class SectionCard extends StatelessWidget {
   final String title;
   final Widget child;
@@ -63,13 +60,12 @@ class SectionCard extends StatelessWidget {
   }
 }
 
-/// Card de indicador (ícone colorido + valor + rótulo).
 class KpiCard extends StatelessWidget {
   final IconData icon;
   final Color color;
   final String value;
   final String label;
-  final String? hint; // linha pequena abaixo do rótulo (ex.: "44,8% das vendas")
+  final String? hint;
   final Color? hintColor;
   const KpiCard({
     super.key,
@@ -129,7 +125,6 @@ class KpiCard extends StatelessWidget {
   }
 }
 
-/// Grade de KPIs: 4 colunas no desktop, 2 no mobile (todos do mesmo tamanho).
 class KpiGrid extends StatelessWidget {
   final List<Widget> children;
   const KpiGrid({super.key, required this.children});
@@ -149,8 +144,6 @@ class KpiGrid extends StatelessWidget {
   }
 }
 
-/// Duas colunas no desktop (padrão 2/3 + 1/3), com cards da MESMA ALTURA;
-/// empilha no mobile. Com [sideFirst], a coluna [side] vem primeiro.
 class SplitRow extends StatelessWidget {
   final Widget main;
   final Widget side;
@@ -188,7 +181,6 @@ class SplitRow extends StatelessWidget {
   }
 }
 
-/// Selo colorido (ex.: gravidade e status dos alertas).
 class Pilula extends StatelessWidget {
   final String texto;
   final Color cor;
@@ -208,13 +200,12 @@ class Pilula extends StatelessWidget {
   }
 }
 
-/// Card de filtro por período: o usuário escolhe e clica em "Filtrar".
 class FiltroPeriodoCard extends StatefulWidget {
   final String titulo;
   final Map<String, List<String>> opcoes;
   final String frequenciaInicial;
   final String inicial;
-  final String? descricao; // texto ao lado do botão (ex.: período exibido)
+  final String? descricao;
   final void Function(String frequencia, String periodo) aoFiltrar;
   const FiltroPeriodoCard({
     super.key,

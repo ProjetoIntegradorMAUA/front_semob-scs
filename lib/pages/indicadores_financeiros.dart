@@ -31,14 +31,12 @@ class IndicadoresFinanceirosPage extends StatelessWidget {
     final pctUso = d.pctUtilizacao;
     final diasComVenda = d.diasFin.length;
 
-    // Semanas do mês (blocos de 7 dias) para vendas e passageiros
     final semanas = semanasDoMes(d.diasFin);
     final semVendas = somaPorSemana(d.diasFin, d.vendas, semanas);
     final semPass = dados.passageirosPorSemana;
     final diasPorSemana = diasComDadosPorSemana(d.diasFin, semanas);
     final rotulosSemana = [for (var i = 0; i < semanas; i++) 'Sem ${i + 1}'];
 
-    // Variação: duas últimas semanas COMPLETAS (7 dias com dados)
     final completas = [
       for (var i = 0; i < semanas; i++)
         if (diasPorSemana[i] == 7) i
@@ -54,10 +52,8 @@ class IndicadoresFinanceirosPage extends StatelessWidget {
       }
     }
 
-    // Comparativo mensal (todos os meses disponíveis)
     final meses = dados.meses;
 
-    // Rosca: se a utilização passou das vendas, o "crédito em aberto" fica negativo
     final fatias = saldo >= 0
         ? [
             DonutSlice('Utilizado', totalUso, AppColors.blue),

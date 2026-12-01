@@ -8,7 +8,6 @@ import 'package:pdf/widgets.dart' as pw;
 import '../models/relatorio_conteudo.dart';
 import 'formatadores.dart';
 
-/// Transforma um [ConteudoRelatorio] em arquivo: PDF, Excel (.xlsx) ou CSV.
 class RelatorioExportador {
   static const formatos = {
     'PDF': ('pdf', 'application/pdf'),
@@ -30,8 +29,6 @@ class RelatorioExportador {
     }
   }
 
-  // ------------------------------------------------------------------ CSV
-  // Separador ";" e BOM UTF-8: o Excel em português abre com acentos certos.
   static Uint8List _csv(ConteudoRelatorio c) {
     final b = StringBuffer();
     void linha(String t) => b.write('$t\r\n');
@@ -66,7 +63,6 @@ class RelatorioExportador {
     return _csvTexto(v.toString());
   }
 
-  // ---------------------------------------------------------------- Excel
   static Uint8List _xlsx(ConteudoRelatorio c) {
     final excel = Excel.createExcel();
     final padrao = excel.getDefaultSheet();
@@ -81,7 +77,6 @@ class RelatorioExportador {
       if (negrito) cel.cellStyle = CellStyle(bold: true);
     }
 
-    // Aba 1: informações gerais
     const abaInfo = 'Informacoes';
     if (padrao != null) excel.rename(padrao, abaInfo);
     final info = excel[abaInfo];
@@ -96,7 +91,6 @@ class RelatorioExportador {
     info.setColumnWidth(0, 28);
     info.setColumnWidth(1, 40);
 
-    // Uma aba por seção
     final usados = <String>{abaInfo};
     for (final s in c.secoes) {
       var nome = _nomeAba(s.titulo);
@@ -129,8 +123,6 @@ class RelatorioExportador {
     return limpo.length > max ? limpo.substring(0, max) : limpo;
   }
 
-  // ------------------------------------------------------------------ PDF
-  // A fonte padrão do PDF só tem caracteres Latin-1: troca símbolos fora dele.
   static String _limpar(String t) => t
       .replaceAll('·', '-')
       .replaceAll('–', '-')
@@ -165,7 +157,6 @@ class RelatorioExportador {
     }
 
     pw.Widget tabela(SecaoRelatorio s) {
-      // colunas numéricas (pela 1ª linha) ficam alinhadas à direita
       final numericas = [
         for (var j = 0; j < s.colunas.length; j++)
           s.linhas.isNotEmpty && j < s.linhas.first.length && s.linhas.first[j] is! String

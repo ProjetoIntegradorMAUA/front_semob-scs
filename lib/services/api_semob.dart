@@ -94,7 +94,6 @@ class ApiSemob {
     );
   }
 
-  /// Chame com o access_token retornado pela API ao entrar e com null ao sair.
   void definirToken(String? token) {
     final valor = token?.trim();
     if (_sessao.value?._token == valor) return;
@@ -175,7 +174,6 @@ class ApiSemob {
     return [for (final mes in ordenados) PeriodoApi.mes(mes.year, mes.month)];
   }
 
-  /// Meses, quinzenas de 14 dias e semanas corridas dentro da cobertura.
   Future<List<PeriodoApi>> periodosFiltraveis(List<String> series) async {
     final meses = await periodos(series);
     if (meses.isEmpty) return const [];
